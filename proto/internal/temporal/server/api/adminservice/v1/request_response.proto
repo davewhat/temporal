@@ -598,3 +598,10 @@ message ForceUnloadTaskQueuePartitionRequest {
 message ForceUnloadTaskQueuePartitionResponse {
   bool was_loaded = 1;
 }
+
+message InjectReplicationTaskRequest {
+  temporal.server.api.replication.v1.ReplicationTask replication_task = 1;
+}
+
+message InjectReplicationTaskResponse {
+}
