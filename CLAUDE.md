@@ -87,14 +87,18 @@ make update-go-api    # Update API dependency to latest
 
 ### Service Layer (`/service/`)
 - **`frontend/`** - API handlers, HTTP server, request validation
-  - `admin_handler.go` - Cross-datacenter namespace replication via `GetNamespaceReplicationMessages()`
-  - `namespace_handler.go` - Namespace lifecycle (`RegisterNamespace()`, `UpdateNamespace()`)
+  - `admin_handler.go` - Administrative endpoints for operational/debugging tasks
+    - Cross-datacenter namespace replication via `GetNamespaceReplicationMessages()`
+    - Test/debug operations: `ForceUnloadTaskQueuePartition()`, `RebuildMutableState()`, `DeleteWorkflowExecution()`
+    - Direct state manipulation: `AddTasks()`, `RemoveTask()`, `CloseShard()`
+    - DLQ management: `PurgeDLQMessages()`, `MergeDLQTasks()`
+  - `namespace_handler.go` - Public namespace lifecycle (`RegisterNamespace()`, `UpdateNamespace()`)
 - **`history/`** - Workflow execution engine, state machines, task processing
 - **`matching/`** - Task queue management, worker polling, load balancing
 - **`worker/`** - System workflows and background processing
   - `replicator/` - Manages namespace metadata replication across datacenters
     - `replicator.go` - Creates processors per remote cluster, handles cluster metadata changes
-    - `namespace_replication_message_processor.go` - Polls remote clusters for namespace updates
+    - `replication_message_processor.go` - Polls remote clusters for namespace updates via `GetNamespaceReplicationMessages()`
 
 ### Core Libraries (`/common/`)
 - **`persistence/`** - Database abstraction with decorator pattern
@@ -107,7 +111,9 @@ make update-go-api    # Update API dependency to latest
 - **`cluster/`** - Multi-cluster and replication support
   - `metadata.go` - Cached cluster information with change callbacks
 - **`namespace/`** - Namespace management and replication
-  - `replication_task_executor.go` - Processes incoming namespace replication tasks
+  - `nsreplication/replication_task_executor.go` - Processes incoming namespace replication tasks
+    - `handleNamespaceCreationReplicationTask()` - Creates namespaces from replication messages
+    - Uses `MetadataManager.CreateNamespace()` with exact UUID from replication task
   - `transmission_task_handler.go` - Queues outgoing namespace replication tasks
 - **`tasks/`** - Task scheduling and execution
   - `sequential_scheduler.go` - Primarily used for replication tasks
@@ -154,22 +160,52 @@ Temporal supports cross-datacenter replication for namespace metadata and workfl
 
 ### Namespace Replication Flow
 1. **Local Changes**: `frontend/namespace_handler.go` handles namespace create/update operations
-2. **Task Creation**: `common/namespace/transmission_task_handler.go` queues replication tasks
+2. **Task Creation**: `common/namespace/transmission_task_handler.go` queues replication tasks  
 3. **Task Storage**: Tasks stored via `common/persistence/namespace_replication_queue.go`
-4. **Remote Polling**: `service/worker/replicator/` components poll remote clusters for updates
-5. **Task Processing**: `common/namespace/replication_task_executor.go` applies incoming changes
+4. **Remote Polling**: `service/worker/replicator/replication_message_processor.go` polls remote clusters
+5. **Task Processing**: `common/namespace/nsreplication/replication_task_executor.go` applies incoming changes
 
 ### Key Replication Components
 - **Replicator**: Creates per-cluster processors, manages cluster topology changes
-- **Message Processor**: Polls remote admin endpoints for namespace updates
-- **Task Executor**: Processes incoming replication tasks (create/update/delete)
+- **Message Processor**: Polls remote admin endpoints (`GetNamespaceReplicationMessages()`) for namespace updates
+- **Task Executor**: Processes incoming `NamespaceTaskAttributes` (create/update operations)
+  - Preserves exact namespace UUID from replication task (`task.GetId()`)
+  - Bypasses normal UUID generation for replicated namespaces
 - **Metadata Manager**: Provides persistence layer for namespace and cluster information
+
+### Replication Task Structure
+The replication system uses well-defined protobuf messages:
+- **`ReplicationTask`** - Container with task type and attributes
+- **`NamespaceTaskAttributes`** - Namespace-specific data including:
+  - `string id` - Exact namespace UUID to use
+  - `NamespaceInfo` - Name, description, owner, data
+  - `NamespaceConfig` - Retention, archival settings
+  - `NamespaceReplicationConfig` - Active cluster, cluster list
 
 ### Persistence Layer Pattern
 The persistence layer uses a decorator pattern with three levels:
 1. **Store Level**: Direct database operations (`MetadataStore`, `Queue`)
 2. **Manager Level**: Business logic (`MetadataManager`, `ClusterMetadataManager`) 
 3. **Decorators**: Metrics, rate limiting, and retry logic wrap managers
+
+## Admin API Patterns
+
+The Admin API (`service/frontend/admin_handler.go`) provides operational and testing endpoints:
+
+### Testing/Debug Endpoint Categories
+- **Force Operations**: Bypass normal flows (`ForceUnloadTaskQueuePartition`)
+- **State Rebuilding**: Fix corrupted state (`RebuildMutableState`, `RefreshWorkflowTasks`)
+- **Direct Manipulation**: Low-level access (`AddTasks`, `RemoveTask`, `CloseShard`)
+- **Data Cleanup**: Remove problematic data (`DeleteWorkflowExecution`, `PurgeDLQMessages`)
+- **Replication Debug**: Manual replication control (`ResendReplicationTasks`, `MergeDLQTasks`)
+
+### Replication Task Injection Pattern
+For testing scenarios requiring specific namespace UUIDs, consider using the replication task injection pattern:
+1. Create a `ReplicationTask` with `NAMESPACE_TASK` type
+2. Populate `NamespaceTaskAttributes` with desired UUID and namespace data
+3. Feed directly to `namespaceTaskExecutor.Execute()` or via replication queue
+4. Leverages existing, battle-tested replication infrastructure
+5. Behaves identically to cross-datacenter namespace replication
 
 ## Key Files
 
@@ -178,5 +214,6 @@ The persistence layer uses a decorator pattern with three levels:
 - `CONTRIBUTING.md` - Detailed contribution guidelines
 - `/docs/architecture/README.md` - In-depth architecture documentation
 - `temporal/fx.go` - Main dependency injection configuration
-- `service/frontend/admin_handler.go` - Cross-datacenter replication endpoints
+- `service/frontend/admin_handler.go` - Administrative and replication endpoints
 - `common/persistence/data_interfaces.go` - Core persistence manager interfaces
+- `proto/internal/temporal/server/api/replication/v1/message.proto` - Replication task definitions
