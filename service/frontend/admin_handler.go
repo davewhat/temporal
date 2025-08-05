@@ -104,6 +104,7 @@ type (
 		clusterMetadata            cluster.Metadata
 		healthServer               *health.Server
 		historyHealthChecker       HealthChecker
+		namespaceTaskExecutor      nsreplication.TaskExecutor
 
 		// DEPRECATED: only history service on server side is supposed to
 		// use the following components.
@@ -219,11 +220,12 @@ func NewAdminHandler(
 			),
 			args.Config.SuppressErrorSetSystemSearchAttribute,
 		),
-		clusterMetadata:      args.ClusterMetadata,
-		healthServer:         args.HealthServer,
-		historyHealthChecker: historyHealthChecker,
-		taskCategoryRegistry: args.CategoryRegistry,
-		matchingClient:       args.matchingClient,
+		clusterMetadata:       args.ClusterMetadata,
+		healthServer:          args.HealthServer,
+		historyHealthChecker:  historyHealthChecker,
+		namespaceTaskExecutor: namespaceReplicationTaskExecutor,
+		taskCategoryRegistry:  args.CategoryRegistry,
+		matchingClient:        args.matchingClient,
 	}
 }
 
@@ -1670,6 +1672,38 @@ func (adh *AdminHandler) ForceUnloadTaskQueuePartition(
 	return &adminservice.ForceUnloadTaskQueuePartitionResponse{
 		WasLoaded: resp.WasLoaded,
 	}, nil
+}
+
+// InjectReplicationTask injects a replication task directly into the processor
+func (adh *AdminHandler) InjectReplicationTask(
+	ctx context.Context,
+	request *adminservice.InjectReplicationTaskRequest,
+) (_ *adminservice.InjectReplicationTaskResponse, err error) {
+	defer log.CapturePanic(adh.logger, &err)
+
+	// validate request
+	if request == nil || request.ReplicationTask == nil {
+		return nil, errRequestNotSet
+	}
+
+	task := request.ReplicationTask
+	adh.logger.Info("Injecting replication task for testing",
+		tag.ReplicationTask(task),
+		tag.NewStringTag("admin-injection", "true"))
+
+	switch task.TaskType {
+	case enumsspb.REPLICATION_TASK_TYPE_NAMESPACE_TASK:
+		attr := task.GetNamespaceTaskAttributes()
+		err := adh.namespaceTaskExecutor.Execute(ctx, attr)
+		if err != nil {
+			adh.logger.Error("unable to process injected namespace replication task",
+				tag.WorkflowNamespaceID(attr.Id),
+				tag.Error(err))
+		}
+		return &adminservice.InjectReplicationTaskResponse{}, err
+	default:
+		return nil, fmt.Errorf("replication task type %v not supported for injection", task.TaskType)
+	}
 }
 
 func (adh *AdminHandler) DeleteWorkflowExecution(
