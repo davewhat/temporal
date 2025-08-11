@@ -134,6 +134,10 @@ func (wt *WorkflowTags) extractFromAdminServiceServerMessage(message any) []tag.
 		}
 	case *adminservice.ImportWorkflowExecutionResponse:
 		return nil
+	case *adminservice.InjectReplicationTaskRequest:
+		return nil
+	case *adminservice.InjectReplicationTaskResponse:
+		return nil
 	case *adminservice.ListClusterMembersRequest:
 		return nil
 	case *adminservice.ListClusterMembersResponse:

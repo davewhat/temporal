@@ -269,6 +269,16 @@ func (c *clientImpl) ImportWorkflowExecution(
 	return c.client.ImportWorkflowExecution(ctx, request, opts...)
 }
 
+func (c *clientImpl) InjectReplicationTask(
+	ctx context.Context,
+	request *adminservice.InjectReplicationTaskRequest,
+	opts ...grpc.CallOption,
+) (*adminservice.InjectReplicationTaskResponse, error) {
+	ctx, cancel := c.createContext(ctx)
+	defer cancel()
+	return c.client.InjectReplicationTask(ctx, request, opts...)
+}
+
 func (c *clientImpl) ListClusterMembers(
 	ctx context.Context,
 	request *adminservice.ListClusterMembersRequest,

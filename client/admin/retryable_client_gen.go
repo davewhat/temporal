@@ -401,6 +401,21 @@ func (c *retryableClient) ImportWorkflowExecution(
 	return resp, err
 }
 
+func (c *retryableClient) InjectReplicationTask(
+	ctx context.Context,
+	request *adminservice.InjectReplicationTaskRequest,
+	opts ...grpc.CallOption,
+) (*adminservice.InjectReplicationTaskResponse, error) {
+	var resp *adminservice.InjectReplicationTaskResponse
+	op := func(ctx context.Context) error {
+		var err error
+		resp, err = c.client.InjectReplicationTask(ctx, request, opts...)
+		return err
+	}
+	err := backoff.ThrottleRetryContext(ctx, op, c.policy, c.isRetryable)
+	return resp, err
+}
+
 func (c *retryableClient) ListClusterMembers(
 	ctx context.Context,
 	request *adminservice.ListClusterMembersRequest,

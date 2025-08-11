@@ -563,6 +563,26 @@ func (mr *MockAdminServiceClientMockRecorder) ImportWorkflowExecution(ctx, in an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ImportWorkflowExecution", reflect.TypeOf((*MockAdminServiceClient)(nil).ImportWorkflowExecution), varargs...)
 }
 
+// InjectReplicationTask mocks base method.
+func (m *MockAdminServiceClient) InjectReplicationTask(ctx context.Context, in *adminservice.InjectReplicationTaskRequest, opts ...grpc.CallOption) (*adminservice.InjectReplicationTaskResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "InjectReplicationTask", varargs...)
+	ret0, _ := ret[0].(*adminservice.InjectReplicationTaskResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InjectReplicationTask indicates an expected call of InjectReplicationTask.
+func (mr *MockAdminServiceClientMockRecorder) InjectReplicationTask(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InjectReplicationTask", reflect.TypeOf((*MockAdminServiceClient)(nil).InjectReplicationTask), varargs...)
+}
+
 // ListClusterMembers mocks base method.
 func (m *MockAdminServiceClient) ListClusterMembers(ctx context.Context, in *adminservice.ListClusterMembersRequest, opts ...grpc.CallOption) (*adminservice.ListClusterMembersResponse, error) {
 	m.ctrl.T.Helper()
@@ -1453,6 +1473,21 @@ func (m *MockAdminServiceServer) ImportWorkflowExecution(arg0 context.Context, a
 func (mr *MockAdminServiceServerMockRecorder) ImportWorkflowExecution(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ImportWorkflowExecution", reflect.TypeOf((*MockAdminServiceServer)(nil).ImportWorkflowExecution), arg0, arg1)
+}
+
+// InjectReplicationTask mocks base method.
+func (m *MockAdminServiceServer) InjectReplicationTask(arg0 context.Context, arg1 *adminservice.InjectReplicationTaskRequest) (*adminservice.InjectReplicationTaskResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InjectReplicationTask", arg0, arg1)
+	ret0, _ := ret[0].(*adminservice.InjectReplicationTaskResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InjectReplicationTask indicates an expected call of InjectReplicationTask.
+func (mr *MockAdminServiceServerMockRecorder) InjectReplicationTask(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InjectReplicationTask", reflect.TypeOf((*MockAdminServiceServer)(nil).InjectReplicationTask), arg0, arg1)
 }
 
 // ListClusterMembers mocks base method.

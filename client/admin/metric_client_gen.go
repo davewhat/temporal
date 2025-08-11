@@ -373,6 +373,20 @@ func (c *metricClient) ImportWorkflowExecution(
 	return c.client.ImportWorkflowExecution(ctx, request, opts...)
 }
 
+func (c *metricClient) InjectReplicationTask(
+	ctx context.Context,
+	request *adminservice.InjectReplicationTaskRequest,
+	opts ...grpc.CallOption,
+) (_ *adminservice.InjectReplicationTaskResponse, retError error) {
+
+	metricsHandler, startTime := c.startMetricsRecording(ctx, "AdminClientInjectReplicationTask")
+	defer func() {
+		c.finishMetricsRecording(metricsHandler, startTime, retError)
+	}()
+
+	return c.client.InjectReplicationTask(ctx, request, opts...)
+}
+
 func (c *metricClient) ListClusterMembers(
 	ctx context.Context,
 	request *adminservice.ListClusterMembersRequest,
