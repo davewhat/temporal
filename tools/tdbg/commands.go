@@ -15,6 +15,7 @@ import (
 	enumsspb "go.temporal.io/server/api/enums/v1"
 	historyspb "go.temporal.io/server/api/history/v1"
 	persistencespb "go.temporal.io/server/api/persistence/v1"
+	replicationspb "go.temporal.io/server/api/replication/v1"
 	"go.temporal.io/server/common"
 	"go.temporal.io/server/common/codec"
 	"go.temporal.io/server/common/namespace"
@@ -720,5 +721,48 @@ func AdminReplicateWorkflow(
 	}
 
 	fmt.Fprintln(c.App.Writer, "Replication tasks generated successfully.")
+	return nil
+}
+
+// AdminInjectReplicationTask injects a replication task for testing purposes
+func AdminInjectReplicationTask(c *cli.Context, clientFactory ClientFactory) error {
+	inputFileName, err := getRequiredOption(c, FlagInputFilename)
+	if err != nil {
+		return err
+	}
+
+	// Read the JSON file
+	data, err := os.ReadFile(inputFileName)
+	if err != nil {
+		return fmt.Errorf("unable to read ReplicationTask file %s: %w", inputFileName, err)
+	}
+
+	// Parse JSON into ReplicationTask
+	encoder := codec.NewJSONPBEncoder()
+	var replicationTask replicationspb.ReplicationTask
+	if err := encoder.Decode(data, &replicationTask); err != nil {
+		return fmt.Errorf("unable to parse ReplicationTask from JSON: %w", err)
+	}
+
+	// Create admin client
+	client := clientFactory.AdminClient(c)
+
+	// Create context
+	ctx, cancel := newContext(c)
+	defer cancel()
+
+	// Call the admin service
+	resp, err := client.InjectReplicationTask(ctx, &adminservice.InjectReplicationTaskRequest{
+		ReplicationTask: &replicationTask,
+	})
+	if err != nil {
+		return fmt.Errorf("unable to inject replication task: %w", err)
+	}
+
+	fmt.Fprintf(c.App.Writer, "Successfully injected replication task\n")
+	if resp != nil {
+		prettyPrintJSONObject(c, resp)
+	}
+
 	return nil
 }

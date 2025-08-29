@@ -73,12 +73,15 @@ func (h *taskExecutorImpl) Execute(
 	ctx context.Context,
 	task *replicationspb.NamespaceTaskAttributes,
 ) error {
+	h.logger.Info("checkpoint: a")
 	if err := h.validateNamespaceReplicationTask(task); err != nil {
 		return err
 	}
+	h.logger.Info("checkpoint: b")
 	if shouldProcess, err := h.shouldProcessTask(ctx, task); !shouldProcess || err != nil {
 		return err
 	}
+	h.logger.Info("checkpoint: c")
 
 	switch task.GetNamespaceOperation() {
 	case enumsspb.NAMESPACE_OPERATION_CREATE:
@@ -128,6 +131,7 @@ func (h *taskExecutorImpl) handleNamespaceCreationReplicationTask(
 	ctx context.Context,
 	task *replicationspb.NamespaceTaskAttributes,
 ) error {
+	h.logger.Info("checkpoint: d")
 	// task already validated
 	err := h.validateNamespaceStatus(task.Info.State)
 	if err != nil {
@@ -231,6 +235,7 @@ func (h *taskExecutorImpl) handleNamespaceUpdateReplicationTask(
 	ctx context.Context,
 	task *replicationspb.NamespaceTaskAttributes,
 ) error {
+	h.logger.Info("checkpoint: e")
 	// task already validated
 	err := h.validateNamespaceStatus(task.Info.State)
 	if err != nil {

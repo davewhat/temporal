@@ -1,0 +1,23 @@
+  {
+    "task_type": "REPLICATION_TASK_TYPE_NAMESPACE_TASK",
+    "source_task_id": 67890,
+    "namespace_task_attributes": {
+      "namespace_operation": "NAMESPACE_OPERATION_UPDATE",
+      "id": "2e4745aa-f79d-46a1-8012-bcc956dadf83",
+      "info": {
+        "name": "dw-002",
+        "description": "New Description 002",
+        "owner_email": "admin-002@company.com",
+        "state": "NAMESPACE_STATE_REGISTERED"
+      },
+      "config": {
+        "workflow_execution_retention_ttl": "259200s"
+      },
+      "replication_config": {
+        "active_cluster_name": "active",
+        "clusters": [{"cluster_name": "active"}]
+      },
+      "config_version": 1,
+      "failover_version": 10
+    }
+  }

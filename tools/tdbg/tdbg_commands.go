@@ -215,6 +215,20 @@ func newAdminWorkflowCommands(clientFactory ClientFactory, prompterFactory Promp
 			},
 		},
 		{
+			Name:  "inject-replication-task",
+			Usage: "Inject a replication task for testing purposes",
+			Flags: []cli.Flag{
+				&cli.StringFlag{
+					Name:     FlagInputFilename,
+					Usage:    "JSON file containing ReplicationTask data",
+					Required: true,
+				},
+			},
+			Action: func(c *cli.Context) error {
+				return AdminInjectReplicationTask(c, clientFactory)
+			},
+		},
+		{
 			Name:    "delete",
 			Aliases: []string{"del"},
 			Usage:   "Delete current workflow execution and the mutableState record",
